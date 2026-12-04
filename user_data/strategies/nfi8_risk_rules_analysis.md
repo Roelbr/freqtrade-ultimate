@@ -93,6 +93,17 @@ Pre-declared trials, all reported:
   None occurred in this backtest. 2x with threshold 0.40 and stake 1500 gives the same risk with
   liquidation near -48 %, at the cost of 90 % of the balance used as margin.
 
+Tested (S6 2x: stake 1500, leverage 2.0 everywhere, doom thresholds 0.40):
+
+| | Total | Max DD | Calmar | Worst day | Worst trade (% capital) |
+|---|---|---|---|---|---|
+| S6 3x, stake 1000, 0.60 | +78.6 % | -6.4 % | 8.54 | -3.8 % | 4.3 % |
+| **S6 2x, stake 1500, 0.40** | **+79.5 %** | -6.4 % | **8.63** | -3.8 % | 4.3 % |
+
+Same trades and same 20 % price stop, so the results are practically identical; the 2x version moves
+liquidation from ~-31 % to ~-48 %, far beyond the stop. **Recommended setting.** Trade-off: 6 x 1500 =
+9000 margin leaves ~900 of a 10k wallet free, so no room for another bot on the same wallet.
+
 ## Caveats
 
 - One 16-month window, chunked; baseline NFI8 is optimistic (no 1m detail; captured wicks; bags
