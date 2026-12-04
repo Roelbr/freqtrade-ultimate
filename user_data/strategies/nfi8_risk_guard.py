@@ -55,6 +55,7 @@ DEFAULT_RULES = {
     # Le risque est borne par la taille, plus par le levier : le levier n'ajoute que le
     # risque de liquidation. A 3x isolated la liquidation (~-31 %) tombe AVANT le stop
     # (40 % apres l'entree initiale) et coute toute la marge, soit > 2 % du capital.
+    # 0 = auto : levier le plus haut qui garde la liquidation au-dela du stop (min 1x).
     "max_leverage": 1.0,
 }
 
@@ -277,7 +278,14 @@ class NostalgiaForInfinityX8Risk(NostalgiaForInfinityX8):
             side,
             **kwargs,
         )
-        return min(lev, self._rule("max_leverage"), max_leverage)
+        cap = self._rule("max_leverage")
+        if cap <= 0:
+            # Mode auto : la liquidation doit tomber au-dela du stop le plus large du trade,
+            # celui de l'entree initiale (taille = initial_fraction du plafond, donc stop a
+            # stop_distance / initial_fraction). Marge de 20 % pour la marge de maintenance.
+            initial_stop = self._stop_distance(pair) / self._rule("initial_fraction")
+            cap = max(1.0, 0.8 / initial_stop)
+        return min(lev, cap, max_leverage)
 
     # ------------------------------------------------------------------ rule 3 : risque total
     def confirm_trade_entry(

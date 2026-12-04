@@ -66,6 +66,33 @@
   trade drifts below 2 % as the account grows (~1.4 % at the end); raise `stake_amount` to 10 % of
   capital periodically to stay at 2 %.
 
+## Follow-up: loosening 2 % / 20 % to recover return (same day)
+
+Pre-declared trials, all reported:
+
+| Variant | Per-trade cap | Total | Max DD (MTM) | Calmar | Worst day | Worst trade (% capital) |
+|---|---|---|---|---|---|---|
+| NFI8 baseline | none | +177.8 % | -25.7 % | 4.48 | -25.6 % | 12.0 % |
+| V8 guard (DCA kept, 25 % stop, auto leverage 1.6x) | 8 % | +57.8 % | -11.2 % | 3.66 | -6.1 % | 5.5 % |
+| V5 guard (same, 5 %) | 5 % | +37.7 % | -7.2 % | 3.75 | -3.9 % | 4.0 % |
+| **S6 config only** (stake 1000 at 3x, no DCA, doom stops 0.60) | 6 % | **+78.6 %** | **-6.4 %** | **8.54** | -3.8 % | 4.3 % |
+| Config only 2 % (above) | 2 % | +26.5 % | -2.4 % | 8.13 | -1.4 % | 1.5 % |
+
+- Keeping DCA but capping it (V5, V8) cuts the tail but lowers efficiency (Calmar ~3.7 vs 4.5):
+  NFI8's rebuys/grinding add return with disproportionate tail risk.
+- Without DCA, efficiency doubles (Calmar ~8) and return scales almost linearly with size:
+  roughly +13 % return and ~1.1 % max DD per 1 % of per-trade risk in this window. S6 beats V8 on
+  return AND drawdown.
+- NFI's doom threshold is a fraction of the **stake (margin)**, so the price stop is
+  threshold / leverage: at 3x, 0.60 keeps the stop at 20 % of price. Using 0.20 at 3x would put it at
+  6.7 %.
+- Size limit at 3x: margin = 6 x stake must stay under the balance; stake ~1300 per 10k is the
+  practical maximum (~8 % per trade).
+- At 3x isolated, liquidation sits near -31 % while the doom stop is checked on 5m candle closes at
+  -20 %: a single >31 % wick (e.g. 2025-10-10) liquidates the margin (~10 % of capital at stake 1000).
+  None occurred in this backtest. 2x with threshold 0.40 and stake 1500 gives the same risk with
+  liquidation near -48 %, at the cost of 90 % of the balance used as margin.
+
 ## Caveats
 
 - One 16-month window, chunked; baseline NFI8 is optimistic (no 1m detail; captured wicks; bags
