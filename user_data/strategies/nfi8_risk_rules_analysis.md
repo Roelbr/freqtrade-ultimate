@@ -112,3 +112,31 @@ liquidation from ~-31 % to ~-48 %, far beyond the stop. **Recommended setting.**
   overshoot 20 %. It does not implement rule 3's drawdown brake or rule 4's volatility sizing;
   the guard does.
 - Validate in dry-run (3 months for this trade frequency, tips #28/#154) before real money.
+
+## Correction: mark-to-market drawdown (2026-12-04)
+
+The equity script skipped every order because backtest exports carry `amount`, not `filled`, so the
+"MTM" drawdowns above were realized-only. Recomputed with open positions marked every 4 h:
+
+| 2025-04 -> 2026-08 | Total | Max DD (MTM) | Calmar | Worst trade (USDC) |
+|---|---|---|---|---|
+| NFI8 baseline | +177.8 % | -21.1 % | 5.47 | -1808 |
+| S6 2x | +79.5 % | -6.7 % | 8.21 | -458 |
+
+Conclusions unchanged: S6 2x cuts drawdown by ~3x and the worst trade by ~4x for ~45 % of the return.
+
+## Out-of-sample: 2026-08-05 -> 2026-12-04
+
+Hyperliquid exposes only the last 5000 candles per timeframe (5m ~17 days), so this window uses
+**Binance USDT-M futures** data for the same pair list (39 of 40; VINE is not listed on Binance),
+same fee 0.00045, one run without chunking. Market: BTC -17.6 % (peak-to-trough -40.8 %).
+
+| | Total | Max DD (MTM) | Calmar | Stop exits | Worst trade (USDC) |
+|---|---|---|---|---|---|
+| NFI8 baseline | **+50.8 %** | -3.9 % | 62.6 | 0 | +4 |
+| S6 2x | +23.5 % | -3.7 % | 23.9 | 1 (KAITO -152) | -152 |
+
+No tail event occurred in this window: baseline DCA rescued every dip (KAITO was rebought and closed
+in profit before it fell a further 48 %), so the rules cost half the return without lowering the
+drawdown. That is the insurance premium of S6; it pays off only in windows like 2025-10-10. Caveat:
+different exchange and liquidity, not a 1:1 replica of the Hyperliquid bot.
