@@ -1,0 +1,58 @@
+{
+  // NFI X8 "risk-capped" settings (S6-2x) for Hyperliquid futures, isolated margin.
+  // Place as user_data/config.json in the NostalgiaForInfinity repo; values here override the
+  // add_config_files below. Your API keys stay in exampleconfig_secret.json (never share that).
+  // Backtests and reasoning:
+  // https://github.com/roelbr/freqtrade-ultimate/blob/research/nfi8-risk-rules/user_data/strategies/nfi8_risk_rules_analysis.md
+  // Use at your own risk. Run in dry-run first.
+
+  "strategy": "NostalgiaForInfinityX8",
+  "force_entry_enable": false,
+
+  // Fixed stake per trade: ~15 % of the wallet (1500 on 10,000). Scale to your own balance.
+  // Max loss per trade at the stop is ~40 % of the stake = ~6 % of the wallet.
+  "stake_amount": 1500,
+  "max_open_trades": 6,
+
+  // No DCA / rebuys / grinding: a losing trade cannot grow while it keeps falling.
+  "position_adjustment_enable": false,
+
+  // NFI's default Hyperliquid pairlist WITHOUT FullTradesFilter. With FullTradesFilter the whitelist
+  // is emptied when all slots are full; when a slot frees up, ~40 pairs are re-downloaded over REST
+  // and the bot was unresponsive for 3-4 minutes (exits and stops included) on Hyperliquid.
+  "pairlists": [
+    {"method": "VolumePairList", "number_assets": 40, "sort_key": "quoteVolume", "refresh_period": 1800},
+    {"method": "AgeFilter", "min_days_listed": 60},
+    {"method": "PriceFilter", "low_price_ratio": 0.003},
+    {"method": "RangeStabilityFilter", "lookback_days": 3, "min_rate_of_change": 0.03, "max_rate_of_change": 0.95, "refresh_period": 1800},
+    {"method": "VolumePairList", "number_assets": 40, "sort_key": "quoteVolume"}
+  ],
+
+  // Required: NFI only accepts the system_v4_* overrides below in advanced mode.
+  "nfi_advanced_mode": true,
+  "nfi_parameters": {
+    // 2x everywhere: liquidation sits ~38-48 % away (pair dependent), far beyond the 20 % stop.
+    "futures_mode_leverage": 2.0,
+    "futures_mode_leverage_rebuy_mode": 2.0,
+    "futures_mode_leverage_grind_mode": 2.0,
+
+    // Turn on NFI's own "doom" stops (off by default in system v4).
+    // The threshold is a fraction of the STAKE (margin), so the price stop = threshold / leverage:
+    // 0.40 at 2x = exit after a 20 % adverse price move.
+    // Note: a plain "stoploss" in the config does NOT work with NFI8 - its confirm_trade_exit
+    // cancels every stop_loss exit. These NFI parameters are the way to get a real stop.
+    "system_v4_stops_enable": true,
+    "system_v4_stop_threshold_doom_futures": 0.40,
+    "system_v4_stop_threshold_futures_rebuy": 0.40,
+    "system_v4_stop_threshold_rapid_futures": 0.40,
+    "system_v4_stop_threshold_scalp_futures": 0.40
+  },
+
+  "add_config_files": [
+    "../configs/trading_mode-futures.json",
+    "../configs/pairlist-volume-hyperliquid-usdc-new.json",
+    "../configs/blacklist-hyperliquid.json",
+    "../configs/exampleconfig.json",
+    "../configs/exampleconfig_secret.json"
+  ]
+}
