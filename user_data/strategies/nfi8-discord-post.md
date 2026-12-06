@@ -15,7 +15,7 @@ So I worked with Claude Code to find settings that keep as much of NFI8's profit
 The settings below are what came out on top.
 
 ===== PART 2/4 =====
-**The settings ("S6-2x")**
+**The alternative settings**
 
 ```json
 "stake_amount": 1500,              // ~15 % of a 10k wallet
