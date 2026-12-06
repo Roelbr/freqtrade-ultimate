@@ -1,11 +1,11 @@
 ===== PART 1/4 =====
-**NFI X8 with a real stop: keeping most of the edge, capping the disasters**
+**NFI X8 alternative risk management settings for config.json**
 
 NFI X8 is an excellent strategy. It picks its entries carefully, adapts to the market, and its exit logic is well thought out. In backtests the large majority of trades close in profit.
 
 The one thing that bothered me: NFI8 has no stop loss by default. On rare occasions that turns a single trade into a heavy loss. It keeps averaging down (DCA/rebuys) into a coin that does not come back, sometimes for weeks. A handful of those trades can eat months of small wins.
 
-So I worked with Claude (Anthropic's AI assistant) to find settings that keep as much of NFI8's profitability as possible, but add proper risk management and prevent the big losses. No code changes: it is all done in `config.json` with NFI's own parameters.
+So I worked with Claude Code to find settings that keep as much of NFI8's profitability as possible, but add proper risk management and prevent the big losses. No code changes: it is all done in `config.json` with NFI's own parameters.
 
 **What did NOT work (useful to know):**
 • Putting a normal `"stoploss"` in your config does nothing. NFI8's `confirm_trade_exit` cancels every `stop_loss` exit, so the stop is silently ignored.
@@ -35,7 +35,7 @@ The settings below are what came out on top.
 ```
 
 **How it works**
-• NFI's "doom" stops already exist but are switched off in system v4. This turns them on.
+• NFI's "doom" stops already exist but are switched off. This turns them on.
 • The threshold is a fraction of the *stake*, so the price stop = threshold ÷ leverage. 0.40 at 2x = exit after a **20 % move against you**.
 • With no DCA, a losing trade cannot grow. Max loss per trade ≈ 40 % of 1500 = **~600 USDC, about 6 % of the wallet**. NFI often uses a smaller stake on some signals, so many stops cost less.
 • 2x instead of 3x keeps liquidation ~38–48 % away (pair dependent), far beyond the 20 % stop.
@@ -47,7 +47,7 @@ Full config with comments is attached.
 Hyperliquid futures, Apr 2025 – Jul 2026 (16 months), 40 high-volume pairs, 10,000 USDC, 6 slots, 5m, fee 0.045 %, NFI X8 v18.0.37x. BTC fell 24 % in that window (−53 % peak to trough).
 
 ```
-                     Default NFI8    S6-2x
+                     Default NFI8    Alternative settings
 Total return           +177.8 %     +79.5 %
 Max drawdown (MTM)      -21.1 %      -6.7 %
 Calmar (CAGR/max DD)      5.5          8.2
@@ -57,7 +57,7 @@ Sum of all losses     -7,846 USDC  -4,335 USDC
 
 **The worst trades, side by side** (USDC)
 ```
-Trade            Default NFI8 (3x, DCA)        S6-2x (2x, no DCA)
+Trade            Default NFI8 (3x, DCA)        Alternative (2x, no DCA)
 FARTCOIN Jul-25  12 entries, 8 days:  -1,808   stopped day 5:    -441
 HYPE     Oct-25  16 entries, 31 days: -1,577   stopped day 5:    -458
 VIRTUAL  Jul-25   7 entries, 9 days:  -1,217   stopped day 2:    -450
