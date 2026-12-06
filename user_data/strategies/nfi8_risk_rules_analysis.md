@@ -140,3 +140,41 @@ No tail event occurred in this window: baseline DCA rescued every dip (KAITO was
 in profit before it fell a further 48 %), so the rules cost half the return without lowering the
 drawdown. That is the insurance premium of S6; it pays off only in windows like 2025-10-10. Caveat:
 different exchange and liquidity, not a 1:1 replica of the Hyperliquid bot.
+
+## Follow-up after feedback from the NFI developer (2026-12-06, NFI X8 v18.0.388)
+
+Feedback: keep `position_adjustment_enable: true` (disabling it turns off rebuys, grinding, the
+de-risk ladder and stake_abandon: `adjust_trade_position` returns immediately); doom stops are
+measured against the FIRST entry (`profit_stake < -(first_entry_cost * threshold / leverage)`,
+whole-trade loss); try `bad_trade_controller_stale_min_age_days = 14` (default 100; fires only
+when the trade is older than N days, >= 10 % against the first entry AND the 14-day average daily
+range is < 7 %, i.e. quiet markets).
+
+Variants on a frozen copy of v18.0.388, same pairs/fees/chunks as above:
+- A: default NFI8 (DCA on, 3x, no stops, stake unlimited)
+- B: S6-2x (stake 1500, DCA off, 2x, doom 0.40)
+- C: A + `bad_trade_controller_stale_min_age_days: 14`
+- D: DCA on, stake unlimited, 2x, doom stops 0.40 (all four), stale 14 days
+
+| 2025-04 -> 2026-08 | Total | Max DD (MTM) | Calmar | Worst trade | Sum of losses |
+|---|---|---|---|---|---|
+| A default | +176.6 % | -21.2 % | 5.40 | -1793 | -7817 |
+| B S6-2x | +77.5 % | -6.7 % | 7.98 | -458 | -4335 |
+| C stale 14 d | +168.3 % | -19.6 % | 5.60 | -1722 | -8221 |
+| **D DCA + doom 0.40 + 2x** | **+98.6 %** | **-9.5 %** | 7.07 | **-758** | -5353 |
+
+| 2026-08-05 -> 2026-12-04 (Binance data) | Total | Max DD (MTM) | Worst trade |
+|---|---|---|---|
+| A default | +50.2 % | -3.9 % | +4 (no losers) |
+| B S6-2x | +23.2 % | -3.7 % | -152 |
+| D | +31.2 % | -2.7 % | +3 (no losers) |
+
+- Today's NFI updates did not change the big losers (FARTCOIN -1793, HYPE -1575, VIRTUAL -1207).
+- Stale 14 d (C) does not catch them: they happen in volatile markets, so the "quiet market"
+  condition is never met. It closed ADA at day 14 for -935 (worse than -863 later) and cost 8 pts.
+- D keeps NFI's DCA/grinding/de-risk logic and still caps losses: worst trade -758 (~7.6 % of the
+  wallet). Because the doom stop counts against the first entry, rebuys make the price stop
+  tighter, never the USDC loss larger. More return than B in both windows; in the calm window it
+  behaves like default NFI at 2x (no losers). Cost vs B: DD -9.5 vs -6.7 %, worst trade -758 vs -458.
+- Tag 173 (scalp) was the weakest signal in A: 42 trades, net -2038 USDC, and 3 of the 5 worst
+  trades (scalps averaged down for 8-69 days).
