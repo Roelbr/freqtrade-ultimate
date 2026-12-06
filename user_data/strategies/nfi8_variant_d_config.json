@@ -1,0 +1,45 @@
+{
+  // This is an example configuration
+  // Please use at own risk
+  // For full documentation on Freqtrade configuration files please visit https://www.freqtrade.io/en/stable/configuration/
+  // Copy this file to user_data/config.json
+  // make sure your secret files are really in a secret place
+  // copy configs/exampleconfig_secret.json to user_data/config-private.json
+  // Change     "dry_run": true, to     "dry_run": false, after testing
+
+  // Variant D: NFI as designed (DCA, grinding, de-risk) + doom stops as a loss cap.
+  // The doom stop counts the whole-trade loss against the FIRST entry:
+  // max loss per trade ~ 40 % of the first entry's margin. Rebuys tighten the price stop,
+  // they never raise the loss in USDC.
+
+  "strategy": "NostalgiaForInfinityX8",
+  "force_entry_enable": false,
+  "stake_amount": "unlimited",
+  "max_open_trades": 6,
+  "position_adjustment_enable": true,
+  "pairlists": [
+      {"method": "VolumePairList", "number_assets": 40, "sort_key": "quoteVolume", "refresh_period": 1800},
+      {"method": "AgeFilter", "min_days_listed": 60},
+      {"method": "PriceFilter", "low_price_ratio": 0.003},
+      {"method": "RangeStabilityFilter", "lookback_days": 3, "min_rate_of_change": 0.03, "max_rate_of_change": 0.95, "refresh_period": 1800},
+      {"method": "VolumePairList", "number_assets": 40, "sort_key": "quoteVolume"}
+    ],
+  "nfi_advanced_mode": true,
+  "nfi_parameters": {
+  "futures_mode_leverage": 2.0,
+  "futures_mode_leverage_rebuy_mode": 2.0,
+  "futures_mode_leverage_grind_mode": 2.0,
+  "system_v4_stops_enable": true,
+  "system_v4_stop_threshold_doom_futures": 0.40,
+  "system_v4_stop_threshold_futures_rebuy": 0.40,
+  "system_v4_stop_threshold_rapid_futures": 0.40,
+  "system_v4_stop_threshold_scalp_futures": 0.40,
+  "bad_trade_controller_stale_min_age_days": 14.0},
+  "add_config_files": [
+    "../configs/trading_mode-futures.json",
+    "../configs/pairlist-volume-hyperliquid-usdc-new.json",
+    "../configs/blacklist-hyperliquid.json",
+    "../configs/exampleconfig.json",
+    "../configs/exampleconfig_secret.json"
+  ]
+}
