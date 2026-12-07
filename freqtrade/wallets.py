@@ -234,7 +234,9 @@ class Wallets:
                 continue
             try:
                 symbol = position["symbol"]
-                if position["side"] is None or position["collateral"] == 0.0:
+                # Position is not open (upstream freqtrade 5284e4d27: check contracts,
+                # collateral can be 0 for an open position).
+                if position["side"] is None or not position["contracts"]:
                     continue
                 size = self._exchange._contracts_to_amount(symbol, position["contracts"])
                 collateral = safe_value_fallback(position, "initialMargin", "collateral", 0.0)

@@ -1621,3 +1621,22 @@ def test_remove_exchange_credentials(default_conf) -> None:
     assert conf["exchange"]["secret"] == ""
     assert conf["exchange"].get("password", "") == ""
     assert conf["exchange"].get("uid", "") == ""
+
+
+def test_remove_exchange_credentials_ccxt_config() -> None:
+    # upstream freqtrade 0ff5765e2, adapted: this fork blanks credentials with "" (not None)
+    exchange_config = {
+        "name": "binance",
+        "api_key": "key",
+        "ccxt_config": {"apiKey": "ccxt-key", "secret": "ccxt-secret", "timeout": 5000},
+        "ccxt_async_config": {"password": "ccxt-password"},
+    }
+    remove_exchange_credentials(exchange_config, False)
+    assert exchange_config["ccxt_config"]["apiKey"] == "ccxt-key"
+
+    remove_exchange_credentials(exchange_config, True)
+    assert exchange_config["api_key"] == ""
+    assert exchange_config["ccxt_config"] == {"apiKey": "", "secret": "", "timeout": 5000}
+    assert exchange_config["ccxt_async_config"] == {"password": ""}
+    # Didn't add non-existing sections
+    assert "ccxt_sync_config" not in exchange_config

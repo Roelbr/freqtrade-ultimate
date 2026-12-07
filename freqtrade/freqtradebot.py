@@ -3118,7 +3118,13 @@ class FreqtradeBot(LoggingMixin):
                     )
                     # Trade.session.refresh(order_obj)
 
-                    self.emergency_exit(trade, order["price"], order_obj.safe_remaining)
+                    # Some exchanges don't return a price for cancelled orders
+                    # (upstream freqtrade 91aa6b6b2 + 0b3ef98dc).
+                    self.emergency_exit(
+                        trade,
+                        order.get("price") or order_obj.safe_placement_price,
+                        order_obj.safe_remaining,
+                    )
             return canceled
 
     def emergency_exit(
@@ -3452,12 +3458,14 @@ class FreqtradeBot(LoggingMixin):
 
         if order["status"] not in constants.NON_OPEN_EXCHANGE_STATES:
             filled_val: float = order.get("filled", 0.0) or 0.0
-            filled_stake = filled_val * trade.open_rate
+            # upstream freqtrade 6f2d9f219: count the existing position too (DCA entries),
+            # not only the partially filled part of this order.
+            remaining_stake = (trade.amount + filled_val) * trade.open_rate
             minstake = self.exchange.get_min_pair_stake_amount(
                 trade.pair, trade.open_rate, self.strategy.stoploss
             )
 
-            if filled_val > 0 and minstake and filled_stake < minstake:
+            if filled_val > 0 and minstake and remaining_stake < minstake:
                 logger.warning(
                     f"Order {order_id} for {trade.pair} not cancelled, "
                     f"as the filled amount of {filled_val} would result in an unexitable trade."

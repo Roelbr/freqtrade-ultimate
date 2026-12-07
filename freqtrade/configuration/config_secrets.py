@@ -21,6 +21,29 @@ _SENSITIVE_KEYS = [
     "discord.webhook_url",
     "api_server.password",
     "webhook.url",
+    "coingecko.api_key",
+    # ccxt credentials (requiredCredentials) - ccxt also accepts snake_case variants
+    # (upstream freqtrade 4e902c305 + 29186a9a0)
+    *[
+        f"exchange.{ccxt_section}.{key}"
+        for ccxt_section in ("ccxt_config", "ccxt_sync_config", "ccxt_async_config")
+        for key in (
+            "apiKey",
+            "api_key",
+            "secret",
+            "uid",
+            "accountId",
+            "account_id",
+            "login",
+            "password",
+            "twofa",
+            "privateKey",
+            "private_key",
+            "walletAddress",
+            "wallet_address",
+            "token",
+        )
+    ],
 ]
 
 
@@ -61,7 +84,10 @@ def remove_exchange_credentials(exchange_config: ExchangeConfig, dry_run: bool) 
         return
 
     for key in [k for k in _SENSITIVE_KEYS if k.startswith("exchange.")]:
-        if "." in key:
-            key1 = key.removeprefix("exchange.")
-            if key1 in exchange_config:
-                exchange_config[key1] = ""
+        # Walk nested keys so ccxt_config credentials are removed too (upstream 0ff5765e2).
+        nested_keys = key.removeprefix("exchange.").split(".")
+        nested_config = exchange_config
+        for nested_key in nested_keys[:-1]:
+            nested_config = nested_config.get(nested_key, {})
+        if nested_keys[-1] in nested_config:
+            nested_config[nested_keys[-1]] = ""

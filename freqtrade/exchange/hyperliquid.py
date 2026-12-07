@@ -491,6 +491,13 @@ class Hyperliquid(Exchange):
                 # Fill lastTradeTimestamp - used to set the order's filled date
                 # (otherwise it falls back to the order creation timestamp).
                 order["lastTradeTimestamp"] = max(t.get("timestamp") or 0 for t in trades)
+                if total_amount < order["filled"]:
+                    # ccxt derives filled as origSz - sz, which reports the full order size
+                    # for reduce-only orders capped by a smaller position.
+                    # related: https://github.com/ccxt/ccxt/issues/30839
+                    # (upstream freqtrade 7fea5ea24)
+                    order["filled"] = total_amount
+                    order["remaining"] = order["amount"] - total_amount
         return order
 
     def fetch_order(self, order_id: str, pair: str, params: dict | None = None) -> CcxtOrder:

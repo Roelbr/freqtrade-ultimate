@@ -919,8 +919,12 @@ class LocalTrade:
             return
 
         logger.info(f"Updating trade (id={self.id}) ...")
-        if order.ft_order_side != "stoploss":
-            order.funding_fee = self.funding_fee_running
+        # upstream freqtrade cab0ec50d + b8ca1a9fc: never overwrite an order's funding fee when
+        # the order is reprocessed, and book funding on filled stoploss orders too.
+        if order.safe_filled > 0 and order.funding_fee is None:
+            order.funding_fee = (
+                self.funding_fee_running if self.funding_fee_running is not None else 0.0
+            )
             # Reset running funding fees
             self.funding_fee_running = 0.0
         order_type = order.order_type.upper() if order.order_type else None
@@ -1269,7 +1273,8 @@ class LocalTrade:
         max_stake_amount = FtPrecise(0.0)
         total_stake = 0.0  # Total stake after all buy orders (does not subtract!)
         avg_price = FtPrecise(0.0)
-        close_profit = 0.0
+        # upstream freqtrade 8b23256ec: None (not 0.0) so a net-zero partial exit still resets
+        close_profit: float | None = None
         close_profit_abs = 0.0
         # Reset funding fees
         self.funding_fees = 0.0
@@ -1315,7 +1320,7 @@ class LocalTrade:
         self.funding_fees = total_funding_fees
         self.max_stake_amount = float(max_stake_amount) / (self.leverage or 1.0)
 
-        if close_profit:
+        if close_profit is not None:
             self.close_profit = close_profit
             self.realized_profit = close_profit_abs
             self.close_profit_abs = prof.profit_abs
