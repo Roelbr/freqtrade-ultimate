@@ -40,7 +40,12 @@ from freqtrade.enums import (
     State,
     TradingMode,
 )
-from freqtrade.exceptions import ExchangeError, PricingError, TemporaryError
+from freqtrade.exceptions import (
+    ExchangeError,
+    OperationalException,
+    PricingError,
+    TemporaryError,
+)
 from freqtrade.exchange import Exchange, timeframe_to_minutes, timeframe_to_msecs
 from freqtrade.exchange.exchange_utils import price_to_precision
 from freqtrade.ft_types import AnnotationType
@@ -459,6 +464,44 @@ class RPC:
     _volume_cache: dict[tuple, tuple[dict, float]] = {}
     _VOLUME_CACHE_TTL = 300.0
 
+    def _volume_history_candles(
+        self, pairs: list[str], datadir, timerange: TimeRange, candle_type
+    ) -> dict[str, DataFrame]:
+        """
+        Daily candles for the volume history: the bot's in-memory candles first (a running bot
+        does not store candles on disk), then the datadir for the remaining pairs, without the
+        "No history ... found" warning for every pair that has no file.
+        """
+        from freqtrade.data.history import get_datahandler
+
+        start = timerange.startdt
+        result: dict[str, DataFrame] = {}
+        missing: list[str] = []
+        dp = getattr(self._freqtrade, "dataprovider", None)
+        for pair in pairs:
+            df = DataFrame()
+            if dp is not None:
+                try:
+                    df = dp.ohlcv(pair, "1d", copy=True, candle_type=candle_type.value)
+                except OperationalException:
+                    df = DataFrame()
+            if df is not None and not df.empty:
+                result[pair] = df[df["date"] >= start] if start else df
+            else:
+                missing.append(pair)
+        if missing:
+            handler = get_datahandler(datadir, self._config.get("dataformat_ohlcv", "feather"))
+            for pair in missing:
+                result[pair] = handler.ohlcv_load(
+                    pair,
+                    "1d",
+                    candle_type=candle_type,
+                    timerange=timerange,
+                    fill_missing=False,
+                    warn_no_data=False,
+                )
+        return result
+
     def _rpc_volume_history(self, days: int, bucket: str) -> dict[str, Any]:
         import numpy as np
 
@@ -486,14 +529,7 @@ class RPC:
         start_date = datetime.now(UTC) - timedelta(days=days)
         tr = TimeRange.parse_timerange(f"{start_date.strftime('%Y%m%d')}-")
 
-        pair_data = load_data(
-            datadir=datadir,
-            timeframe="1d",
-            pairs=list(whitelist),
-            timerange=tr,
-            fill_up_missing=False,
-            candle_type=candle_type,
-        )
+        pair_data = self._volume_history_candles(list(whitelist), datadir, tr, candle_type)
 
         pairs_with_data = sum(1 for df in pair_data.values() if len(df) > 0)
         coverage = (pairs_with_data / len(whitelist) * 100) if whitelist else 0.0
