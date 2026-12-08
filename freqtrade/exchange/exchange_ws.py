@@ -217,6 +217,13 @@ class ExchangeWS:
             # Network errors are common on shutdown so we can ignore them.
             # It's a network error - which most likely means that the connection is already closed.
             logger.debug("Network error during unwatch for %s, %s: %s", pair, timeframe, e)
+        except ccxt.ExchangeError as e:
+            if "already unsubscribed" in str(e).lower():
+                # Hyperliquid answers this after a connection reset (daily at 00:02) closed every
+                # subscription: the goal of the unwatch is already reached.
+                logger.debug("Already unsubscribed for %s, %s: %s", pair, timeframe, e)
+            else:
+                logger.exception(f"Exception in _unwatch_ohlcv for {pair}, {timeframe},")
         except Exception:
             logger.exception(f"Exception in _unwatch_ohlcv for {pair}, {timeframe},")
 

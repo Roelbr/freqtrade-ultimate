@@ -6,7 +6,7 @@ from time import sleep
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from ccxt import NotSupported
+from ccxt import ExchangeError, NotSupported
 
 from freqtrade.enums import CandleType
 from freqtrade.exceptions import TemporaryError
@@ -449,3 +449,21 @@ def test_exchangews_continuous_stopped_task_exception(mocker, caplog):
     assert log_has_re("Unhandled exception in watch task callback for ETH/USDT, 1m", caplog)
 
     exchange_ws.cleanup()
+
+
+@pytest.mark.parametrize(
+    "message,expect_error_log",
+    [
+        ('hyperliquid Already unsubscribed: {"type":"candle","interval":"1d","coin":"MET"}', False),
+        ("hyperliquid something else", True),
+    ],
+)
+async def test_unwatch_ohlcv_already_unsubscribed(caplog, message, expect_error_log):
+    exchange_ws = ExchangeWS.__new__(ExchangeWS)
+    exchange_ws._ccxt_object = MagicMock()
+    exchange_ws._ccxt_object.has = {"unWatchOHLCVForSymbols": False, "unWatchOHLCV": True}
+    exchange_ws._ccxt_object.un_watch_ohlcv = AsyncMock(side_effect=ExchangeError(message))
+
+    await exchange_ws._unwatch_ohlcv("MET/USDC:USDC", "1d", CandleType.FUTURES)
+
+    assert bool(log_has_re("Exception in _unwatch_ohlcv", caplog)) is expect_error_log
