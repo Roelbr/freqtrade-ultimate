@@ -863,6 +863,34 @@ def _daemon_responsive(socket_path: str) -> bool:
     return _sync_ping_daemon(socket_path, timeout_s=2.0) is not None
 
 
+_DAEMON_MODULE = "freqtrade.ohlcv_cache.daemon"
+
+
+def _pid_is_ftcache_daemon(pid: int) -> bool | None:
+    """Tell whether ``pid`` is really an ftcache daemon.
+
+    ``os.kill(pid, 0)`` only proves that *some* process owns the PID. After a
+    container restart (server reboot, ``restart: unless-stopped``) ``/tmp`` keeps
+    the old PID file while the PID namespace starts over, so the stale PID is
+    usually reused by the bot itself. Treating it as a live daemon left the bot
+    on the local fallback limiter for good (measured 2026-12-15: every cycle
+    ~25 s instead of ~5 s until the container was recreated).
+
+    Returns True/False from ``/proc/<pid>/cmdline``; None when that cannot be
+    read (non-Linux, or a PID owned by another user), so the caller keeps its
+    previous behaviour.
+    """
+    if pid == os.getpid():
+        return False
+    try:
+        cmdline = Path(f"/proc/{pid}/cmdline").read_bytes()
+    except FileNotFoundError:
+        return False if Path("/proc/self").is_dir() else None
+    except OSError:
+        return None
+    return _DAEMON_MODULE.encode() in cmdline
+
+
 def _ensure_daemon_running(
     socket_path: str,
     lock_path: str,
@@ -907,6 +935,10 @@ def _ensure_daemon_running(
                 with open(pid_path) as f:
                     old_pid = int(f.read().strip())
                 os.kill(old_pid, 0)
+                if _pid_is_ftcache_daemon(old_pid) is False:
+                    # PID reused by an unrelated process (typically the bot itself
+                    # after a container restart): the PID file is stale.
+                    raise ProcessLookupError(old_pid)
                 logger.warning(
                     "daemon PID %d alive but unresponsive — waiting "
                     "instead of spawning a duplicate",
@@ -919,7 +951,7 @@ def _ensure_daemon_running(
                     time.sleep(0.5)
                 raise CacheUnavailable(f"daemon PID {old_pid} alive but never became responsive")
             except (ProcessLookupError, PermissionError, ValueError):
-                logger.info("stale PID file (PID gone) — will respawn")
+                logger.info("stale PID file (PID gone or reused) — will respawn")
                 try:
                     os.unlink(pid_path)
                 except FileNotFoundError:
