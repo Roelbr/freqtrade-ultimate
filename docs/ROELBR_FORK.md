@@ -4,7 +4,7 @@ Changes made in this fork of [titouannwtt/freqtrade-ultimate](https://github.com
 why they were made, and where they are. The fork exists to run
 [NostalgiaForInfinityX8](https://github.com/iterativv/NostalgiaForInfinity) on Hyperliquid
 futures; the strategy side is documented separately in
-[roelbr/nfi8-variant](https://github.com/roelbr/nfi8-variant).
+[roelbr/nfi8-alternative](https://github.com/roelbr/nfi8-alternative).
 
 All code changes come with tests; commit messages are in French, following the upstream fork.
 
