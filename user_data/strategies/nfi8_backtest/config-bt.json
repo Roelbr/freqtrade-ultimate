@@ -1,0 +1,37 @@
+{
+  "trading_mode": "futures",
+  "margin_mode": "isolated",
+  "max_open_trades": 6,
+  "stake_currency": "USDC",
+  "stake_amount": "unlimited",
+  "tradable_balance_ratio": 0.99,
+  "dry_run": true,
+  "dry_run_wallet": 10000,
+  "fiat_display_currency": "",
+  "unfilledtimeout": {"entry": 3, "exit": 2, "exit_timeout_count": 0, "unit": "minutes"},
+  "entry_pricing": {"price_side": "other", "use_order_book": false, "order_book_top": 1, "price_last_balance": 0, "check_depth_of_market": {"enabled": false, "bids_to_ask_delta": 1}},
+  "exit_pricing": {"price_side": "other", "use_order_book": false, "order_book_top": 1},
+  "exchange": {
+    "name": "hyperliquid",
+    "key": "",
+    "secret": "",
+    "pair_whitelist": [
+      "BTC/USDC:USDC", "ETH/USDC:USDC", "SOL/USDC:USDC", "XRP/USDC:USDC", "HYPE/USDC:USDC",
+      "FARTCOIN/USDC:USDC", "SUI/USDC:USDC", "DOGE/USDC:USDC", "ENA/USDC:USDC", "BERA/USDC:USDC",
+      "ADA/USDC:USDC", "POPCAT/USDC:USDC", "AAVE/USDC:USDC", "BNB/USDC:USDC", "AVAX/USDC:USDC",
+      "CRV/USDC:USDC", "LINK/USDC:USDC", "ONDO/USDC:USDC", "WIF/USDC:USDC", "LTC/USDC:USDC",
+      "VINE/USDC:USDC", "TAO/USDC:USDC", "WLD/USDC:USDC", "KAITO/USDC:USDC", "LDO/USDC:USDC",
+      "JUP/USDC:USDC", "SPX/USDC:USDC", "GRASS/USDC:USDC", "PENDLE/USDC:USDC", "ZRO/USDC:USDC",
+      "HBAR/USDC:USDC", "MOVE/USDC:USDC", "VIRTUAL/USDC:USDC", "SEI/USDC:USDC", "INJ/USDC:USDC",
+      "TRX/USDC:USDC", "XLM/USDC:USDC", "APT/USDC:USDC", "UNI/USDC:USDC", "PENGU/USDC:USDC"
+    ],
+    "pair_blacklist": []
+  },
+  "pairlists": [{"method": "StaticPairList"}],
+  "dataformat_ohlcv": "feather",
+  "internals": {"process_throttle_secs": 5},
+  "grinding_enable": true,
+  "bot_name": "bt",
+  "initial_state": "running",
+  "force_entry_enable": false
+}

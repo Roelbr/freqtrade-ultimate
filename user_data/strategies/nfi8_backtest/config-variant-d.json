@@ -1,0 +1,15 @@
+{
+  "position_adjustment_enable": true,
+  "nfi_advanced_mode": true,
+  "nfi_parameters": {
+    "futures_mode_leverage": 2.0,
+    "futures_mode_leverage_rebuy_mode": 2.0,
+    "futures_mode_leverage_grind_mode": 2.0,
+    "system_v4_stops_enable": true,
+    "system_v4_stop_threshold_doom_futures": 0.40,
+    "system_v4_stop_threshold_futures_rebuy": 0.40,
+    "system_v4_stop_threshold_rapid_futures": 0.40,
+    "system_v4_stop_threshold_scalp_futures": 0.40,
+    "bad_trade_controller_stale_min_age_days": 14.0
+  }
+}

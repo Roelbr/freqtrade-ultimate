@@ -1,0 +1,63 @@
+        chunks_%  sum_%  worst_MTM_DD_%  trades  win_%      PF  avg_win_$  avg_loss_$  worst_$  doom  stale  xp_trail  xp_lock  med_hours
+variant                                                                                                                                  
+D         [55.3]   55.3            -5.8     116  100.0     inf       47.7         0.0      3.0     0      0         0        0        5.6
+E1        [43.8]   43.8            -6.1     119   91.6   78.43       40.7        -5.7    -18.0     0      0        26       23        4.2
+E2        [52.9]   52.9            -5.8     118   97.5  192.19       46.2        -9.2    -15.0     0      0         5        8        5.6
+E3        [55.3]   55.3            -5.8     116  100.0     inf       47.7         0.0      3.0     0      0         0        4        5.6
+L         [55.3]   55.3            -5.8     116  100.0     inf       47.7         0.0      3.0     0      0         0        0        5.6
+
+D: biggest losing exit reasons
+                                  count   sum
+exit_reason                                 
+exit_profit_short_rebuy_t_1_1_m      1  12.0
+exit_profit_long_rebuy_t_0_1_m       3  18.0
+exit_profit_short_rebuy_t_0_1_m      3  18.0
+exit_short_rapid_rpd_3               1  19.0
+exit_short_rebuy_1_1_1               1  19.0
+
+E1: biggest losing exit reasons
+                                 count   sum
+exit_reason                                
+exit_xp_lock                       23 -22.0
+exit_profit_long_rebuy_t_0_1_m      1   8.0
+exit_short_rapid_rpd_3              1  19.0
+exit_short_rebuy_1_1_1              1  19.0
+exit_short_rapid_rpd_7              1  20.0
+               count    sum
+exit_reason                
+exit_xp_lock      23  -22.0
+exit_xp_trail     26  981.0
+
+E2: biggest losing exit reasons
+                                  count   sum
+exit_reason                                 
+exit_xp_lock                         8  -2.0
+exit_profit_short_rebuy_t_0_1_m      1   9.0
+exit_profit_long_rebuy_t_0_1_m       2  15.0
+exit_short_rapid_rpd_3               1  19.0
+exit_short_rebuy_1_1_1               1  19.0
+               count    sum
+exit_reason                
+exit_xp_lock       8   -2.0
+exit_xp_trail      5  226.0
+
+E3: biggest losing exit reasons
+                                  count   sum
+exit_reason                                 
+exit_profit_short_rebuy_t_0_1_m      2   9.0
+exit_profit_long_rebuy_t_0_1_m       2  11.0
+exit_profit_short_rebuy_t_1_1_m      1  12.0
+exit_short_rapid_rpd_3               1  19.0
+exit_short_rebuy_1_1_1               1  19.0
+              count   sum
+exit_reason              
+exit_xp_lock      4  47.0
+
+L: biggest losing exit reasons
+                                  count   sum
+exit_reason                                 
+exit_profit_short_rebuy_t_1_1_m      1  12.0
+exit_profit_long_rebuy_t_0_1_m       3  18.0
+exit_profit_short_rebuy_t_0_1_m      3  18.0
+exit_short_rapid_rpd_3               1  19.0
+exit_short_rebuy_1_1_1               1  19.0

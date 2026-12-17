@@ -1,0 +1,67 @@
+                         chunks_%  sum_%  worst_MTM_DD_%  trades  win_%    PF  avg_win_$  avg_loss_$  worst_$  doom  stale  xp_trail  xp_lock  med_hours
+variant                                                                                                                                                 
+D        [20.3, 63.0, -12.3, 9.5]   80.6           -22.3     329   93.6  1.89       55.6      -431.7   -950.0    15      0         0        0        4.4
+E1        [13.4, 72.7, 16.9, 0.6]  103.6           -17.2     360   85.0  3.02       50.6       -94.9   -631.0     8      0        85       90        2.4
+E2         [23.6, 69.2, 3.2, 9.4]  105.3           -16.8     353   93.5  2.40       54.8      -328.1   -764.0    13      0        39       35        4.2
+E3         [21.2, 68.2, 0.7, 9.5]   99.6           -16.9     350   94.3  2.20       55.4      -415.5   -758.0    15      0         5       25        4.5
+L          [21.4, 69.6, 1.5, 9.5]  102.1           -16.9     346   94.5  2.24       56.4      -432.9   -768.0    15      0         0       13        4.5
+
+D: biggest losing exit reasons
+                                   count     sum
+exit_reason                                    
+exit_long_scalp_stoploss_doom_m       4 -2389.0
+exit_short_scalp_stoploss_doom_m      4 -2304.0
+exit_long_tc_stoploss_doom_m          3 -1749.0
+force_exit                            7 -1447.0
+exit_short_rebuy_stoploss_doom_m      3  -598.0
+
+E1: biggest losing exit reasons
+                                   count     sum
+exit_reason                                    
+exit_short_scalp_stoploss_doom_m      4 -2303.0
+exit_long_scalp_stoploss_doom_m       3 -1809.0
+force_exit                            4  -469.0
+exit_xp_lock                         90  -222.0
+exit_short_rebuy_stoploss_doom_m      1  -169.0
+               count     sum
+exit_reason                 
+exit_xp_lock      90  -222.0
+exit_xp_trail     85  3584.0
+
+E2: biggest losing exit reasons
+                                   count     sum
+exit_reason                                    
+exit_long_scalp_stoploss_doom_m       4 -2443.0
+exit_short_scalp_stoploss_doom_m      4 -2335.0
+exit_long_tc_stoploss_doom_m          2 -1314.0
+exit_long_normal_stoploss_doom_m      1  -565.0
+force_exit                            4  -507.0
+               count     sum
+exit_reason                 
+exit_xp_lock      35   185.0
+exit_xp_trail     39  1910.0
+
+E3: biggest losing exit reasons
+                                   count     sum
+exit_reason                                    
+exit_long_scalp_stoploss_doom_m       4 -2400.0
+exit_short_scalp_stoploss_doom_m      4 -2340.0
+exit_long_tc_stoploss_doom_m          3 -1757.0
+exit_short_rebuy_stoploss_doom_m      3  -617.0
+exit_long_normal_stoploss_doom_m      1  -567.0
+               count    sum
+exit_reason                
+exit_xp_trail      5  285.0
+exit_xp_lock      25  411.0
+
+L: biggest losing exit reasons
+                                   count     sum
+exit_reason                                    
+exit_long_scalp_stoploss_doom_m       4 -2408.0
+exit_short_scalp_stoploss_doom_m      4 -2345.0
+exit_long_tc_stoploss_doom_m          3 -1772.0
+exit_short_rebuy_stoploss_doom_m      3  -620.0
+exit_long_normal_stoploss_doom_m      1  -573.0
+              count    sum
+exit_reason               
+exit_xp_lock     13  440.0
