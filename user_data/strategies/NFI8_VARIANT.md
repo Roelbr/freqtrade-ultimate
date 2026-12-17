@@ -1,7 +1,7 @@
 # NFI8 variant — overview and decision log
 
 > **Moved (2026-12-17):** the NFI8 variant now has its own repository,
-> [roelbr/nfi8-variant](https://github.com/roelbr/nfi8-variant), with the full decision log, the
+> [roelbr/nfi8-alternative](https://github.com/roelbr/nfi8-alternative), with the full decision log, the
 > backtest register (BT-01 to BT-11), the studies and a journal. This branch is kept as the
 > historical record; links shared earlier (e.g. on Discord) keep working.
 
