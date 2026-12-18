@@ -31,6 +31,7 @@ def compute_gaps(
     refresh_overlap_candles: int = 0,
     earliest_available_ts: int | None = None,
     stale_ts: Sequence[int] = (),
+    holes: Sequence[tuple[int, int]] = (),
 ) -> list[Gap]:
     """Decide which ranges must be fetched to cover [requested_start, requested_end).
 
@@ -52,6 +53,8 @@ def compute_gaps(
             would otherwise be served as complete for ever. One contiguous gap
             from the first to the last of them (a fetch costs a base weight plus
             1 per 60 candles, so one wide call beats many narrow ones).
+        holes: [start, end) ranges missing inside the cached range
+            (CandleSeries.holes). The cached bounds alone say nothing about them.
 
     Returns:
         A list of disjoint Gaps (possibly empty). Caller is expected to
@@ -75,6 +78,13 @@ def compute_gaps(
     stale = [t for t in stale_ts if requested_start_ms <= t < requested_end_ms]
     if stale:
         gaps = _union([*gaps, Gap(min(stale), max(stale) + tf_ms)])
+    inside = [
+        Gap(max(lo, requested_start_ms), min(hi, requested_end_ms))
+        for lo, hi in holes
+        if lo < requested_end_ms and hi > requested_start_ms
+    ]
+    if inside:
+        gaps = _union([*gaps, *inside])
     # Drop any gap that spans less than one full candle (defensive: a
     # sub-candle gap has nothing to fetch and loops forever otherwise).
     return [g for g in gaps if g.end_ms - g.start_ms >= tf_ms]

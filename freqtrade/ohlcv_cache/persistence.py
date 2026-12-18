@@ -17,7 +17,8 @@ On daemon startup, all feather files are loaded. On periodic flush
 (every flush_interval_s), only dirty series are written.
 
 Also writes a small `_meta.json` alongside each feather to persist
-auxiliary fields (earliest_available_ts, last_live_refresh_wall_ms, partial_ts).
+auxiliary fields (earliest_available_ts, last_live_refresh_wall_ms, partial_ts,
+holes).
 """
 
 from __future__ import annotations
@@ -198,6 +199,10 @@ class FeatherPersistence:
             partial_ts={int(t) for t in meta.get("partial_ts", [])},
             partial_scanned=bool(meta.get("partial_scanned", False)),
         )
+        if "holes" in meta:
+            series.holes = [(int(lo), int(hi)) for lo, hi in meta["holes"]]
+        else:
+            series.scan_holes()  # written before holes were tracked
         series.needs_sync_refresh = True  # the daemon was down: age unknown
         series.dirty = n_bad > 0  # rewrite the file without the polluted rows
         return series
@@ -262,6 +267,7 @@ class FeatherPersistence:
             # existed: the daemon then scans the series once on first access.
             "partial_ts": sorted(series.partial_ts),
             "partial_scanned": series.partial_scanned,
+            "holes": series.holes,
         }
         meta_path = self._meta_file_for(series)
         meta_tmp = meta_path.with_suffix(meta_path.suffix + ".tmp")

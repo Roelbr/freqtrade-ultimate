@@ -8,7 +8,8 @@ columns are [ts_ms, open, high, low, close, volume].
 The store intentionally allows internal gaps (non-contiguous timestamps)
 so it can represent unions of disjoint fetched ranges. The higher-level
 `compute_gaps()` helper decides what additional fetches are needed when
-a bot requests a range.
+a bot requests a range. Ranges skipped between two fetched blocks are kept
+in `CandleSeries.holes`, so they are fetched too and never served as complete.
 """
 
 from __future__ import annotations
@@ -62,6 +63,13 @@ class CandleSeries:
     # its finer series (frozen.detect_frozen, once, on first access). New series are
     # tracked from their first merge.
     partial_scanned: bool = True
+    # Sorted, disjoint [start, end) ranges inside the series that were never asked to
+    # the exchange: two blocks were cached without the candles in between (e.g. the
+    # funding fee calculation asks for 1h candles since the trade opened, while the
+    # cached tail is days old because the bot lives on websocket candles). A range is
+    # dropped once it has been requested, whatever the exchange answered: candles
+    # without any trade do not exist and must not be refetched for ever.
+    holes: list[tuple[int, int]] = field(default_factory=list)
     # Loaded from disk and not refreshed by a live request since. Such a series is
     # never served stale: a dry-run bot triggers no background refresh, so without a
     # live bot to keep the cache warm it would stay behind. Never persisted.
@@ -136,6 +144,49 @@ class CandleSeries:
                 if not (lo <= t < hi and t + self.tf_ms + PARTIAL_GRACE_MS <= fetched_at_ms)
             }
 
+    def holes_in(self, start_ms: int, end_ms_exclusive: int) -> list[tuple[int, int]]:
+        """Holes overlapping [start, end), clipped to it."""
+        return [
+            (max(lo, start_ms), min(hi, end_ms_exclusive))
+            for lo, hi in self.holes
+            if lo < end_ms_exclusive and hi > start_ms
+        ]
+
+    def scan_holes(self) -> None:
+        """Rebuild `holes` from the candles, for a series persisted without them.
+
+        Only steps of two periods or more count: a listing candle off the grid or a
+        31-day month (1M is counted as 30 days) is not a missing candle.
+        """
+        self.holes = []
+        if self.candle_type == "funding_rate" or len(self.candles) < 2:
+            return
+        ts = self.candles[:, 0].astype(np.int64)
+        for i in np.flatnonzero(np.diff(ts) >= 2 * self.tf_ms):
+            self.holes.append(
+                (self.align_down(int(ts[i])) + self.tf_ms, self.align_down(int(ts[i + 1])))
+            )
+
+    def _track_holes(self, lo: int, hi: int) -> None:
+        """Account for a merge of the window [lo, hi). Call BEFORE adding the candles."""
+        if self.candle_type == "funding_rate":
+            return  # not on the timeframe grid, and only ever read from the trade's open
+        lo, hi = self.align_down(lo), self.align_up(hi)
+        holes = []
+        for a, b in self.holes:
+            if a < lo:
+                holes.append((a, min(b, lo)))
+            if b > hi:
+                holes.append((max(a, hi), b))
+        if self.range_start_ms is not None and self.range_end_ms is not None:
+            first = self.align_down(self.range_start_ms)
+            after_last = self.align_down(self.range_end_ms) + self.tf_ms
+            if lo > after_last:
+                holes.append((after_last, lo))
+            elif hi < first:
+                holes.append((hi, first))
+        self.holes = sorted(holes)
+
     def merge(
         self,
         new_candles: list[list],
@@ -160,6 +211,9 @@ class CandleSeries:
                 before = len(self.partial_ts)
                 self._track_partials(np.empty(0, dtype=np.int64), fetched_at_ms, covered)
                 self.dirty = self.dirty or len(self.partial_ts) != before
+            if covered is not None and self.holes_in(*covered):
+                self._track_holes(*covered)
+                self.dirty = True
             return len(self.candles)
         new_arr = np.asarray(new_candles, dtype=np.float64)
         if new_arr.ndim != 2 or new_arr.shape[1] < 6:
@@ -172,6 +226,9 @@ class CandleSeries:
             return len(self.candles)
         # Drop any extra columns (Binance quote volume, KuCoin turnover, etc.)
         new_arr = new_arr[:, :6].copy()
+
+        lo, hi = covered or (int(new_arr[:, 0].min()), int(new_arr[:, 0].max()) + self.tf_ms)
+        self._track_holes(lo, hi)
 
         if len(self.candles) == 0:
             order = np.argsort(new_arr[:, 0], kind="stable")
@@ -200,6 +257,7 @@ class CandleSeries:
         if self.partial_ts:
             first = int(self.candles[0, 0])
             self.partial_ts = {t for t in self.partial_ts if t >= first}
+        self.holes = [h for h in self.holes if h[0] > self.candles[0, 0]]
         self.dirty = True
         return dropped
 

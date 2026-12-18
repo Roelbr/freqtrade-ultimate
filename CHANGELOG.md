@@ -6,7 +6,7 @@ Versioning convention: `v<upstream_version>-fork.<n>`, e.g. `v2026.3-fork.5` mea
 
 ## [Unreleased]
 
-Nothing yet.
+- **ftcache: candles missing in the middle of a cached series are now refetched.** Only the two ends of the cached range were checked, so two blocks cached without the candles in between (on Hyperliquid, live and dry-run, the funding fee calculation asks for 1h candles since the trade opened, while the cached tail can be days old) left a hole that was served as complete for ever. Holes are tracked, persisted, and healed on the next request that covers them; those already on disk are found at load. See `docs/dev/ftcache_interior_gaps.md`.
 
 ## [v2026.6-fork.8] (2026-11-15)
 

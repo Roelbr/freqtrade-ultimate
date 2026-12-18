@@ -1915,6 +1915,8 @@ class Daemon:
         tolerance_ms = series.tf_ms  # allow 1 candle of slack
         if (
             series.earliest_available_ts is None
+            # a refetch inside the series says nothing about where the history starts
+            and (series.range_start_ms is None or chunk.start_ms < series.range_start_ms)
             and first_ts > chunk.start_ms + tolerance_ms
             and len(data) < limit
         ):
@@ -2012,9 +2014,14 @@ class Daemon:
             # here would cost one extra background fetch per series per candle.
             overlap_start = (series.range_end_ms // tf_ms + 1 - refresh_overlap) * tf_ms
             stale_ts = [t for t in stale_ts if t < overlap_start]
+        # Candles missing in the middle of the series. Always fetched synchronously,
+        # never served stale: a bot loads its history once and then lives on the
+        # websocket, so it would keep the hole (filled with flat candles).
+        holes = series.holes_in(start_ms, end_ms)
         if (
             is_live
             and not stale_ts
+            and not holes
             and series.last_live_refresh_wall_ms > 0
             and (now_wall_ms - series.last_live_refresh_wall_ms) < tf_ms
             and series.range_start_ms is not None
@@ -2042,6 +2049,7 @@ class Daemon:
             refresh_overlap_candles=refresh_overlap if is_live else 0,
             earliest_available_ts=series.earliest_available_ts,
             stale_ts=stale_ts,
+            holes=holes,
         )
 
         if not gaps:
@@ -2081,6 +2089,7 @@ class Daemon:
                 and self._swr_enabled
                 # Loaded from disk: fill the downtime gap before serving stale again.
                 and not series.needs_sync_refresh
+                and not holes
                 and had_any_cache
                 and series.range_start_ms is not None
                 and series.range_start_ms <= start_ms
